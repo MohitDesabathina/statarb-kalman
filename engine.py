@@ -34,3 +34,12 @@ def parse(raw):
         raise ValueError
     return pd.DataFrame(np.log(x),columns=header[1:],index=index)
 
+def ou(resid):
+    a,b=np.linalg.lstsq(np.column_stack([np.ones(len(resid)-1),resid[:-1]]),resid[1:],rcond=None)[0]
+    if not 0<b<.99999:
+        raise ValueError
+    scale=np.std(resid[1:]-a-b*resid[:-1])/np.sqrt(1-b*b)
+    if scale<1e-7:
+        raise ValueError
+    return a/(1-b),scale,-np.log(2)/np.log(b)
+
