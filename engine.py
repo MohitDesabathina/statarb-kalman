@@ -43,3 +43,30 @@ def ou(resid):
         raise ValueError
     return a/(1-b),scale,-np.log(2)/np.log(b)
 
+def screen(train,alpha,planted):
+    rows=[]
+    for i,j in combinations(train.columns,2):
+        y,x=train[[i,j]].to_numpy().T
+        p=1.
+        if min(x.std(),y.std())>1e-7 and abs(np.corrcoef(x,y)[0,1])<.999999:
+            p=coint(y,x,maxlag=1,autolag=None)[1]
+        rows.append(dict(pair=i+'/'+j,p=p if np.isfinite(p) else 1.,
+            source=('planted' if (i,j) in [('A','B'),('C','D')] else 'decoy') if planted else 'upload'))
+    for row,q in zip(rows,multipletests([r['p'] for r in rows],method='fdr_bh')[1]):
+        row.update(q=q,decision='rejected' if q>alpha else 'eligible')
+    selected=None
+    for row in sorted(rows,key=lambda r:(r['q'],r['p'],r['pair'])):
+        if row['q']>alpha or selected is not None:
+            continue
+        y,x=train[row['pair'].split('/')].to_numpy().T
+        X=np.column_stack([np.ones(len(x)),x])
+        state=np.linalg.lstsq(X,y,rcond=None)[0]
+        try:
+            mu,sigma,half=ou(y-X@state)
+        except ValueError:
+            row['decision']='invalid OU'
+            continue
+        row.update(decision='selected',half=half,beta=state[1])
+        selected=row['pair'],state,mu,sigma
+    return rows,selected
+
