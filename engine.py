@@ -70,3 +70,11 @@ def screen(train,alpha,planted):
         selected=row['pair'],state,mu,sigma
     return rows,selected
 
+def update(state,P,x,y,variance):
+    h=np.array([1.,x])
+    err=y-h@state
+    P=P+np.eye(2)*1e-8
+    k=P@h/(h@P@h+variance)
+    A=np.eye(2)-np.outer(k,h)
+    return err,state+k*err,A@P@A.T+variance*np.outer(k,k)
+
