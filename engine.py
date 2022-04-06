@@ -78,3 +78,54 @@ def update(state,P,x,y,variance):
     A=np.eye(2)-np.outer(k,h)
     return err,state+k*err,A@P@A.T+variance*np.outer(k,k)
 
+def simulate(panel,fdr=5,entry=16,stop=15,fee=5,planted=False):
+    history=[]
+    daily=[]
+    for start in range(252,len(panel)-62,63):
+        rows,choice=screen(panel.iloc[start-252:start],fdr/100,planted)
+        block=panel.iloc[start:start+63]
+        for r in rows:
+            history.append(dict(window=block.index[0],**r))
+        w=np.zeros(2)
+        side=age=0
+        if choice:
+            pair,state,mu,sigma=choice
+            cols=pair.split('/')
+            closes=block[cols].to_numpy()
+            prev=panel[cols].iloc[start-1].to_numpy()
+            P=np.eye(2)*1e-6
+        for t,date in enumerate(block.index):
+            gross=turn=z=beta=0.
+            reason=""
+            if choice:
+                now=closes[t]
+                ret=np.expm1(now-prev)
+                prev=now
+                gross=w@ret
+                if gross<=-1:
+                    raise ValueError('Insolvent')
+                drift=w*(1+ret)/(1+gross)
+                beta=state[1]
+                err,state,P=update(state,P,now[1],now[0],sigma**2)
+                z=(err-mu)/sigma
+                if side:
+                    age+=1
+                    if side*z>=-.25 or age>=stop:
+                        reason="Mean crossing" if side*z>=-.25 else "Time limit"
+                        side=0
+                elif t<62 and abs(z)>=entry/10:
+                    side=-np.sign(z)
+                    age=0
+                if t==62:
+                    if side:
+                        reason="Window end"
+                    side=0
+                w=side*np.array([1.,-beta])/(1+abs(beta))
+                turn=np.abs(w-drift).sum()
+            net=(1+gross)*(1-turn*fee/10000)-1
+            if net<=-1:
+                raise ValueError('Insolvent')
+            daily.append(dict(date=date,pair=pair if choice else 'flat',z=z,beta=beta,
+                next_side=side,turnover=turn,gross=gross,net=net,exit_reason=reason))
+    frame=pd.DataFrame(daily).set_index('date')
+    return frame,pd.DataFrame(history)
