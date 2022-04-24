@@ -13,3 +13,11 @@ def test_walk():
     p.iloc[411:]*=1.01
     pd.testing.assert_frame_equal(d.iloc[:159],simulate(p)[0].iloc[:159])
 
+def test_flat_and_ties():
+    p=synthetic(3,319)
+    p[:]=1.
+    d,s=simulate(p)
+    assert len(d)==63 and (d.turnover==0).all() and (s.q==1).all()
+    with pytest.raises(ValueError):
+        ou(np.zeros(20))
+
