@@ -21,3 +21,13 @@ def test_flat_and_ties():
     with pytest.raises(ValueError):
         ou(np.zeros(20))
 
+def test_filter():
+    state=np.array([0.,1.])
+    P=np.eye(2)
+    for i in range(100):
+        err,state,P=update(state,P,4,4.1,.01)
+        assert np.linalg.eigvalsh(P).min()>0
+        if not i:
+            assert err==pytest.approx(.1)
+    assert abs(err)<.001
+
