@@ -31,3 +31,9 @@ def test_filter():
             assert err==pytest.approx(.1)
     assert abs(err)<.001
 
+def test_csv():
+    b=np.exp(synthetic(2,315)).to_csv(index_label='date').encode()
+    assert parse(b).shape==(315,6)
+    for x in [b.replace(b'A,B',b'A,A'),b.replace(b'2022-01-03',b'2022-01-04'),b.replace(b'03,',b'03,nan,',1),b[:50]]:
+        with pytest.raises(ValueError):
+            parse(x)
