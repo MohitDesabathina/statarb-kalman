@@ -1,6 +1,10 @@
-# statarb
+# StatArb · Kalman Pairs Trading
 
-Closed trades shows entry, exit, reason, holding sessions, compounded gross and net return,
+Explore pairs trading with a cointegration screen and a changing hedge ratio estimated by a Kalman filter. Follow individual trades from signal to exit and compare gross returns with the result after fees.
+
+[Implementation](engine.py) · [Tests](tests/test_trades.py) · [Specification](SPEC.md) · [Screenshot](docs/light.png)
+
+The Closed trades view shows entry, exit, reason, holding sessions, compounded gross and net return,
 fee drag and the worst return relative to initial capital. The opening close incurs costs
 but earns no earlier return. The closing observation includes both the last holding return
 and the closing fee. The simulation assumes executable closes and omits borrow availability,
@@ -19,3 +23,7 @@ Only save synthetic settings. Settings live in .runtime/scenario.db. Keep the lo
 Set entry in tenths of a stationary standard deviation. Compare net and gross indices after changing cost per leg. Turnover is summed absolute change from drifted weights. Charge costs against post-return wealth. The target weight approximation ignores the small adjustment to traded volume from fees. The final 0–62 rows are omitted if there is no complete test window. Daily diagnostics include next side, prior hedge, innovation score, turnover and returns. No leverage above unit gross at rebalance, financing, borrow constraints, dividends or slippage model beyond the flat fee.
 
 For local CSV use UTF-8, date first (YYYY-MM-DD), then 2–8 unique ASCII identifiers beginning with a letter (up to 15 characters), aligned prices between 1e-6 and 1e9. Use 315–1260 strictly ordered records under 500 KB. Missing sessions are treated as consecutive observations. Nothing is saved from the file.
+
+## Project history
+
+Some Git dates represent reconstructed portfolio milestones and may differ from actual development dates. [Development notes](STATUS.md) record local checks and limitations.
